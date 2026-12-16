@@ -36,6 +36,7 @@ function createGame() {
       nextDir: null,
       speed: PACMAN_SPEED,
     },
+    trail: [], // ultimas celdas enteras por las que paso Pacman
     ghosts: GHOST_STARTS.map( ( g ) => ( {
       x: g.x,
       y: g.y,
@@ -80,6 +81,15 @@ function wrapTunnel( a, width ) {
   }
 }
 
+// Apila la celda entera de Pac-Man si es distinta de la ultima y recorta.
+function recordTrail( game ) {
+  const p = game.pacman;
+  const last = game.trail[ game.trail.length - 1 ];
+  if ( last && last.x === p.x && last.y === p.y ) return;
+  game.trail.push( { x: p.x, y: p.y } );
+  if ( game.trail.length > TRAIL_LENGTH ) game.trail.shift();
+}
+
 function movePacman( game ) {
   const p = game.pacman;
   const grid = game.grid;
@@ -88,6 +98,7 @@ function movePacman( game ) {
   if ( aligned( p.x ) && aligned( p.y ) ) {
     p.x = Math.round( p.x );
     p.y = Math.round( p.y );
+    recordTrail( game );
 
     // Aplicar giro pendiente si es posible.
     if ( p.nextDir && canMove( grid, p.x, p.y, p.nextDir ) ) {
@@ -181,6 +192,7 @@ function resetPositions( game ) {
   p.y = PACMAN_START.y;
   p.dir = 'left';
   p.nextDir = null;
+  game.trail = [];
   game.ghosts.forEach( ( g, i ) => {
     const start = GHOST_STARTS[ i ];
     g.x = start.x;

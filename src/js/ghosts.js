@@ -2,6 +2,8 @@
 // Heuristicas de movimiento de los fantasmas (una por kind).
 // Depende de game.js: DIRS, OPPOSITE, canMove, isWall; de maze.js: TUNNEL_ROW.
 
+const TRAIL_LENGTH = 48;   // celdas guardadas del recorrido de Pac-Man
+const MIMIC_LAG = 24;      // retraso del copion, en celdas
 const PATROL_RECT = { x0: 1, y0: 1, x1: 12, y1: 5 };
 const PATROL_START = { x: 9, y: 5 }; // celda del bucle donde acaba el exitPath
 const TIE_ORDER = [ 'up', 'left', 'down', 'right' ]; // desempate determinista
@@ -103,6 +105,20 @@ const GHOST_BEHAVIOURS = {
     const step = bfsFirstStep( game.grid, { x: g.x, y: g.y }, { x: tx, y: ty } );
     if ( step && choices.includes( step ) ) return step;
     return manhattanChoice( g, choices, tx, ty );
+  },
+  // Persigue la celda por la que paso Pac-Man hace MIMIC_LAG celdas.
+  mimic( game, g, choices ) {
+    const trail = game.trail;
+    const idx = trail.length - 1 - MIMIC_LAG;
+    let target;
+    if ( idx >= 0 ) {
+      target = trail[ idx ];
+    } else {
+      // Sin historial suficiente: se comporta como cazador de la celda actual.
+      const p = game.pacman;
+      target = { x: Math.round( p.x ), y: Math.round( p.y ) };
+    }
+    return manhattanChoice( g, choices, target.x, target.y );
   },
   // Elige al azar entre las direcciones legales.
   random( game, g, choices ) {
