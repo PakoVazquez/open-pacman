@@ -6,7 +6,7 @@
 // salvo en callejon sin salida.
 function ghostChoices( game, g ) {
   const options = Object.keys( DIRS ).filter(
-    ( dir ) => dir !== OPPOSITE[ g.dir ] && canMove( game.grid, g.x, g.y, dir, 'ghost' )
+    ( dir ) => dir !== OPPOSITE[ g.dir ] && canMove( game.grid, g.x, g.y, dir )
   );
   return options.length ? options : [ OPPOSITE[ g.dir ] ];
 }
