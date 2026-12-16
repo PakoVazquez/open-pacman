@@ -42,6 +42,10 @@ function createGame() {
       dir: 'up',
       speed: GHOST_SPEED,
       kind: g.kind,
+      mode: 'pen',
+      releaseTimer: g.releaseDelay,
+      rail: g.exitPath,
+      railIndex: 0,
     } ) ),
   };
 }
@@ -110,6 +114,39 @@ function moveGhost( game, g ) {
   const grid = game.grid;
   const width = grid[ 0 ].length;
 
+  // En la pen: espera su turno sin moverse.
+  if ( g.mode === 'pen' ) {
+    if ( g.releaseTimer > 0 ) {
+      g.releaseTimer--;
+      return;
+    }
+    g.mode = 'exit';
+  }
+
+  // Salida: sigue el rail fijo ignorando colisiones (incluida la puerta).
+  if ( g.mode === 'exit' ) {
+    if ( aligned( g.x ) && aligned( g.y ) ) {
+      g.x = Math.round( g.x );
+      g.y = Math.round( g.y );
+      const target = g.rail[ g.railIndex ];
+      if ( target && g.x === target.x && g.y === target.y ) g.railIndex++;
+      const next = g.rail[ g.railIndex ];
+      if ( !next ) {
+        g.mode = 'free';
+      } else {
+        const dx = next.x - g.x;
+        const dy = next.y - g.y;
+        g.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
+      }
+    }
+    if ( g.mode === 'exit' ) {
+      const d = DIRS[ g.dir ];
+      g.x += d.x * g.speed;
+      g.y += d.y * g.speed;
+      return;
+    }
+  }
+
   if ( aligned( g.x ) && aligned( g.y ) ) {
     g.x = Math.round( g.x );
     g.y = Math.round( g.y );
@@ -130,9 +167,14 @@ function resetPositions( game ) {
   p.dir = 'left';
   p.nextDir = null;
   game.ghosts.forEach( ( g, i ) => {
-    g.x = GHOST_STARTS[ i ].x;
-    g.y = GHOST_STARTS[ i ].y;
+    const start = GHOST_STARTS[ i ];
+    g.x = start.x;
+    g.y = start.y;
     g.dir = 'up';
+    g.mode = 'pen';
+    g.releaseTimer = start.releaseDelay;
+    g.rail = start.exitPath;
+    g.railIndex = 0;
   } );
 }
 

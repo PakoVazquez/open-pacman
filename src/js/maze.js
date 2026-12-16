@@ -51,9 +51,68 @@ const MAZE = MAZE_STR.map( ( row ) => row.split( '' ).map( parseTile ) );
 
 const TUNNEL_ROW = 14;
 const PACMAN_START = { x: 13, y: 23 };
+// Cuatro fantasmas con comportamiento propio. El indice debe coincidir con
+// GHOST_COLORS en render.js. exitPath son celdas contiguas desde el spawn
+// hasta la salida (la puerta se ignora siguiendo el rail).
 const GHOST_STARTS = [
-  { x: 13, y: 14, kind: 'hunter' }, // dentro de la pen
-  { x: 14, y: 14, kind: 'random' }, // dentro de la pen
+  {
+    x: 13,
+    y: 14,
+    kind: 'hunter',
+    releaseDelay: 0,
+    exitPath: [
+      { x: 13, y: 13 },
+      { x: 13, y: 12 },
+      { x: 13, y: 11 },
+    ],
+  },
+  {
+    x: 14,
+    y: 14,
+    kind: 'patroller',
+    releaseDelay: 60,
+    exitPath: [
+      { x: 14, y: 13 },
+      { x: 14, y: 12 },
+      { x: 14, y: 11 },
+      { x: 13, y: 11 },
+      { x: 12, y: 11 },
+      { x: 12, y: 10 },
+      { x: 12, y: 9 },
+      { x: 12, y: 8 },
+      { x: 11, y: 8 },
+      { x: 10, y: 8 },
+      { x: 9, y: 8 },
+      { x: 9, y: 7 },
+      { x: 9, y: 6 },
+      { x: 9, y: 5 },
+    ],
+  },
+  {
+    x: 13,
+    y: 15,
+    kind: 'mimic',
+    releaseDelay: 120,
+    exitPath: [
+      { x: 13, y: 14 },
+      { x: 13, y: 13 },
+      { x: 13, y: 12 },
+      { x: 13, y: 11 },
+    ],
+  },
+  {
+    x: 14,
+    y: 15,
+    kind: 'random',
+    releaseDelay: 180,
+    exitPath: [
+      { x: 14, y: 14 },
+      { x: 14, y: 13 },
+      { x: 14, y: 12 },
+      { x: 14, y: 11 },
+      { x: 13, y: 11 },
+    ],
+  },
 ];
 
 window.MAZE = MAZE;
