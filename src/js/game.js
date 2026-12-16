@@ -1,6 +1,7 @@
 // game.js
 // Estado y reglas. Depende de globals de maze.js: MAZE, TUNNEL_ROW,
-// PACMAN_START, GHOST_STARTS.
+// PACMAN_START, GHOST_STARTS; de ghosts.js: decideGhost, TRAIL_LENGTH,
+// patrolLoop.
 
 const DIRS = {
   left: { x: -1, y: 0 },
@@ -10,8 +11,9 @@ const DIRS = {
 };
 const OPPOSITE = { left: 'right', right: 'left', up: 'down', down: 'up' };
 
-const PACMAN_SPEED = 0.125; // 1/8 celda/frame -> alinea cada 8 frames
-const GHOST_SPEED = 0.1;    // 1/10 celda/frame
+const PACMAN_SPEED = 0.125;  // 1/8 celda/frame -> alinea cada 8 frames
+const GHOST_SPEED = 0.1;     // 1/10 celda/frame
+const HUNTER_SPEED = 0.125;  // 1/8 celda/frame: el cazador iguala a Pac-Man
 
 // Crea una partida nueva. Copia MAZE (pristino) a game.grid para poder comer
 // dots sin destruir el original, y reiniciar.
@@ -41,7 +43,7 @@ function createGame() {
       x: g.x,
       y: g.y,
       dir: 'up',
-      speed: GHOST_SPEED,
+      speed: g.kind === 'hunter' ? HUNTER_SPEED : GHOST_SPEED,
       kind: g.kind,
       mode: 'pen',
       releaseTimer: g.releaseDelay,
