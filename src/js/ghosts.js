@@ -2,7 +2,21 @@
 // Heuristicas de movimiento de los fantasmas (una por kind).
 // Depende de game.js: DIRS, OPPOSITE, canMove, isWall; de maze.js: TUNNEL_ROW.
 
+const PATROL_RECT = { x0: 1, y0: 1, x1: 12, y1: 5 };
+const PATROL_START = { x: 9, y: 5 }; // celda del bucle donde acaba el exitPath
 const TIE_ORDER = [ 'up', 'left', 'down', 'right' ]; // desempate determinista
+
+// Genera el perimetro de PATROL_RECT en bucle, empezando en PATROL_START.
+function patrolLoop() {
+  const { x0, y0, x1, y1 } = PATROL_RECT;
+  const loop = [];
+  for ( let x = PATROL_START.x; x >= x0; x-- ) loop.push( { x, y: y1 } );
+  for ( let y = y1 - 1; y >= y0; y-- ) loop.push( { x: x0, y } );
+  for ( let x = x0 + 1; x <= x1; x++ ) loop.push( { x, y: y0 } );
+  for ( let y = y0 + 1; y <= y1; y++ ) loop.push( { x: x1, y } );
+  for ( let x = x1 - 1; x > PATROL_START.x; x-- ) loop.push( { x, y: y1 } );
+  return loop;
+}
 
 // Direcciones legales para un fantasma en su celda actual, sin giro de 180
 // salvo en callejon sin salida.
@@ -105,3 +119,4 @@ function decideGhost( game, g ) {
 window.GHOST_BEHAVIOURS = GHOST_BEHAVIOURS;
 window.decideGhost = decideGhost;
 window.bfsFirstStep = bfsFirstStep;
+window.patrolLoop = patrolLoop;

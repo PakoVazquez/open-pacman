@@ -123,23 +123,38 @@ function moveGhost( game, g ) {
     g.mode = 'exit';
   }
 
-  // Salida: sigue el rail fijo ignorando colisiones (incluida la puerta).
-  if ( g.mode === 'exit' ) {
+  // Salida y patrulla: siguen un rail fijo ignorando colisiones (incluida
+  // la puerta). La salida termina al agotar el rail; la patrulla da vueltas.
+  if ( g.mode === 'exit' || g.mode === 'patrol' ) {
     if ( aligned( g.x ) && aligned( g.y ) ) {
       g.x = Math.round( g.x );
       g.y = Math.round( g.y );
       const target = g.rail[ g.railIndex ];
-      if ( target && g.x === target.x && g.y === target.y ) g.railIndex++;
-      const next = g.rail[ g.railIndex ];
-      if ( !next ) {
-        g.mode = 'free';
-      } else {
+      if ( target && g.x === target.x && g.y === target.y ) {
+        g.railIndex++;
+        if ( g.mode === 'patrol' && g.railIndex >= g.rail.length ) g.railIndex = 0;
+      }
+      if ( g.mode === 'exit' && g.railIndex >= g.rail.length ) {
+        if ( g.kind === 'patroller' ) {
+          g.mode = 'patrol';
+          g.rail = patrolLoop();
+          g.railIndex = 0;
+        } else {
+          g.mode = 'free';
+        }
+      }
+      if ( g.mode === 'exit' || g.mode === 'patrol' ) {
+        let next = g.rail[ g.railIndex ];
+        if ( next && g.x === next.x && g.y === next.y ) {
+          g.railIndex = ( g.railIndex + 1 ) % g.rail.length;
+          next = g.rail[ g.railIndex ];
+        }
         const dx = next.x - g.x;
         const dy = next.y - g.y;
         g.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
       }
     }
-    if ( g.mode === 'exit' ) {
+    if ( g.mode === 'exit' || g.mode === 'patrol' ) {
       const d = DIRS[ g.dir ];
       g.x += d.x * g.speed;
       g.y += d.y * g.speed;
