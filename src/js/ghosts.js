@@ -1,6 +1,8 @@
 // ghosts.js
 // Heuristicas de movimiento de los fantasmas (una por kind).
-// Depende de game.js: DIRS, OPPOSITE, canMove.
+// Depende de game.js: DIRS, OPPOSITE, canMove, isWall; de maze.js: TUNNEL_ROW.
+
+const TIE_ORDER = [ 'up', 'left', 'down', 'right' ]; // desempate determinista
 
 // Direcciones legales para un fantasma en su celda actual, sin giro de 180
 // salvo en callejon sin salida.
@@ -11,25 +13,82 @@ function ghostChoices( game, g ) {
   return options.length ? options : [ OPPOSITE[ g.dir ] ];
 }
 
+// Celda vecina en direccion dir (con envoltura del tunel), o null si es muro.
+function neighborCell( grid, x, y, dir ) {
+  const d = DIRS[ dir ];
+  let nx = x + d.x;
+  let ny = y + d.y;
+  if ( ny === TUNNEL_ROW ) {
+    const width = grid[ 0 ].length;
+    if ( nx < 0 ) nx += width;
+    else if ( nx >= width ) nx -= width;
+  }
+  if ( isWall( grid, nx, ny ) ) return null;
+  return { x: nx, y: ny };
+}
+
+// BFS en anchura: devuelve la primera direccion del camino mas corto de
+// `from` a `to`, o null si no hay camino. Vecinos en TIE_ORDER.
+function bfsFirstStep( grid, from, to ) {
+  if ( from.x === to.x && from.y === to.y ) return null;
+  if ( isWall( grid, to.x, to.y ) ) return null;
+
+  const width = grid[ 0 ].length;
+  const visited = new Set();
+  const queue = [];
+  const keyOf = ( x, y ) => y * width + x;
+  visited.add( keyOf( from.x, from.y ) );
+
+  for ( const dir of TIE_ORDER ) {
+    const cell = neighborCell( grid, from.x, from.y, dir );
+    if ( !cell ) continue;
+    if ( cell.x === to.x && cell.y === to.y ) return dir;
+    const key = keyOf( cell.x, cell.y );
+    if ( visited.has( key ) ) continue;
+    visited.add( key );
+    queue.push( { x: cell.x, y: cell.y, first: dir } );
+  }
+
+  while ( queue.length ) {
+    const cur = queue.shift();
+    for ( const dir of TIE_ORDER ) {
+      const cell = neighborCell( grid, cur.x, cur.y, dir );
+      if ( !cell ) continue;
+      const key = keyOf( cell.x, cell.y );
+      if ( visited.has( key ) ) continue;
+      visited.add( key );
+      if ( cell.x === to.x && cell.y === to.y ) return cur.first;
+      queue.push( { x: cell.x, y: cell.y, first: cur.first } );
+    }
+  }
+  return null;
+}
+
+// Eleccion greedy por distancia Manhattan al objetivo, con desempate TIE_ORDER.
+function manhattanChoice( g, choices, tx, ty ) {
+  let best = choices[ 0 ];
+  let bestDist = Infinity;
+  for ( const dir of TIE_ORDER ) {
+    if ( !choices.includes( dir ) ) continue;
+    const d = DIRS[ dir ];
+    const dist = Math.abs( g.x + d.x - tx ) + Math.abs( g.y + d.y - ty );
+    if ( dist < bestDist ) {
+      bestDist = dist;
+      best = dir;
+    }
+  }
+  return best;
+}
+
 const GHOST_BEHAVIOURS = {
-  // Persigue con distancia Manhattan al vecino.
+  // Persigue por el camino mas corto (BFS) a la celda de Pac-Man.
   hunter( game, g, choices ) {
     const p = game.pacman;
-    const px = Math.round( p.x );
-    const py = Math.round( p.y );
-    let best = choices[ 0 ];
-    let bestDist = Infinity;
-    for ( const dir of choices ) {
-      const d = DIRS[ dir ];
-      const nx = g.x + d.x;
-      const ny = g.y + d.y;
-      const dist = Math.abs( nx - px ) + Math.abs( ny - py );
-      if ( dist < bestDist ) {
-        bestDist = dist;
-        best = dir;
-      }
-    }
-    return best;
+    const tx = Math.round( p.x );
+    const ty = Math.round( p.y );
+    const step = bfsFirstStep( game.grid, { x: g.x, y: g.y }, { x: tx, y: ty } );
+    if ( step && choices.includes( step ) ) return step;
+    return manhattanChoice( g, choices, tx, ty );
   },
   // Elige al azar entre las direcciones legales.
   random( game, g, choices ) {
@@ -45,3 +104,4 @@ function decideGhost( game, g ) {
 
 window.GHOST_BEHAVIOURS = GHOST_BEHAVIOURS;
 window.decideGhost = decideGhost;
+window.bfsFirstStep = bfsFirstStep;
